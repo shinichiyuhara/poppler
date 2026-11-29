@@ -3,6 +3,26 @@
 Changes to this fork only; upstream's are in `NEWS`. Format follows
 [Keep a Changelog](https://keepachangelog.com/). Tags are `<upstream tag>-sy.<n>`.
 
+## [poppler-26.11.0-sy.9] - 2026-11-30
+
+### Security
+
+Two fixes taken from upstream `master` ahead of its next release (`git cherry-pick -x`, unmodified).
+
+- `Splash::gouraudTriangleShadedFill`: the test for a degenerate triangle is shared by the
+  parameterized and the non-parameterized paths, so the non-parameterized one now also skips a triangle
+  whose coordinate differences or products overflow. Upstream 0a8311aea.
+- `SplashFont::initCache`: a glyph box of zero or negative size no longer reaches the `INT_MAX / glyphH`
+  check, which divided by zero. Upstream a983453d4.
+
+pdftotext does not draw with Splash, but the code is built into the library.
+
+### Checked
+
+- On 30 PDFs, the output of `-streamorder`, `-streamorder -tsv`, the default mode and `-layout` is
+  the same as `-sy.8` (`fork/sync-verify.sh`: 30 of 30 the same).
+- Neither fix is reached by pdftotext, so there is no pdftotext reproducer.
+
 ## [poppler-26.11.0-sy.8] - 2026-11-29
 
 ### Security
