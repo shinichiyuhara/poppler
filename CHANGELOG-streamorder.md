@@ -3,6 +3,27 @@
 Changes to this fork only; upstream's are in `NEWS`. Format follows
 [Keep a Changelog](https://keepachangelog.com/). Tags are `<upstream tag>-sy.<n>`.
 
+## [poppler-26.11.0-sy.8] - 2026-11-29
+
+### Security
+
+Two fixes taken from upstream `master` ahead of its next release (`git cherry-pick -x`, unmodified).
+
+- `SplashOutputDev::type3D1`: a Type 3 glyph whose cached glyph offset is `INT_MIN` is skipped, so
+  negating the offset no longer overflows a signed int. Upstream 2fe57c1a7.
+- `Splash::scaleMaskYdownXdown` and `Splash::scaleImageYdownXdown`: the denominator of the downscaling
+  step is computed with overflow checks, so an overflowing multiplication can no longer give zero and a
+  division by zero (SIGFPE). Upstream 7d79defda.
+
+pdftotext does not draw with Splash, but the code is built into the library.
+
+### Checked
+
+- On 30 PDFs, the output of `-streamorder`, `-streamorder -tsv`, the default mode and `-layout` is
+  the same as `-sy.7` (`fork/sync-verify.sh`: 30 of 30 the same).
+- Neither fix is reached by pdftotext, so there is no pdftotext reproducer; the cherry-picks are
+  unmodified and the code they touch is the same here as on upstream `master`.
+
 ## [poppler-26.11.0-sy.7] - 2026-11-25
 
 ### Security
