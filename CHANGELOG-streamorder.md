@@ -7,21 +7,24 @@ Changes to this fork only; upstream's are in `NEWS`. Format follows
 
 ### Security
 
-Two fixes taken from upstream `master` ahead of its next release (`git cherry-pick -x`, unmodified).
+Three fixes taken from upstream `master` ahead of its next release (`git cherry-pick -x`, unmodified).
 
 - `SplashOutputDev::type3D1`: a Type 3 glyph whose cached glyph offset is `INT_MIN` is skipped, so
   negating the offset no longer overflows a signed int. Upstream 2fe57c1a7.
 - `Splash::scaleMaskYdownXdown` and `Splash::scaleImageYdownXdown`: the denominator of the downscaling
   step is computed with overflow checks, so an overflowing multiplication can no longer give zero and a
   division by zero (SIGFPE). Upstream 7d79defda.
+- `TextPage::findText`: when a match runs onto a second line, the end index is mapped back from the
+  normalized (or ASCII) text to the line's characters before the edge coordinates are read, so a
+  ligature such as "fi" can no longer make it read past the `edge` array. Upstream 572b4fdf6.
 
-pdftotext does not draw with Splash, but the code is built into the library.
+pdftotext neither draws with Splash nor searches text, but the code is built into the library.
 
 ### Checked
 
 - On 30 PDFs, the output of `-streamorder`, `-streamorder -tsv`, the default mode and `-layout` is
   the same as `-sy.7` (`fork/sync-verify.sh`: 30 of 30 the same).
-- Neither fix is reached by pdftotext, so there is no pdftotext reproducer; the cherry-picks are
+- None of the fixes is reached by pdftotext, so there is no pdftotext reproducer; the cherry-picks are
   unmodified and the code they touch is the same here as on upstream `master`.
 
 ## [poppler-26.11.0-sy.7] - 2026-11-25
