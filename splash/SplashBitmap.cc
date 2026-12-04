@@ -27,6 +27,7 @@
 // Copyright (C) 2019 Christian Persch <chpe@src.gnome.org>
 // Copyright (C) 2019 Oliver Sander <oliver.sander@tu-dresden.de>
 // Copyright (C) 2025 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
+// Copyright (C) 2026 Tonu Samuel <tonu@spam.ee>
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -376,9 +377,14 @@ SplashError SplashBitmap::writeImgFile(SplashImageFileFormat format, FILE *f, do
 
     switch (format) {
 #if ENABLE_LIBPNG
-    case splashFormatPng:
-        writer = new PNGWriter();
+    case splashFormatPng: {
+        auto *pngWriter = new PNGWriter();
+        if (params) {
+            pngWriter->setCompressionLevel(params->pngCompressionLevel);
+        }
+        writer = pngWriter;
         break;
+    }
 #endif
 
 #if ENABLE_LIBJPEG

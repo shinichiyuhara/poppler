@@ -298,7 +298,7 @@ SampledFunction::SampledFunction(Object *funcObj, Dict *dict) : cacheOut {}
         return;
     }
     sampleBits = obj1.getInt();
-    if (unlikely(sampleBits < 1 || sampleBits > 32)) {
+    if (sampleBits < 1 || sampleBits > 32) [[unlikely]] {
         error(errSyntaxError, -1, "Function invalid BitsPerSample");
         return;
     }
@@ -328,7 +328,7 @@ SampledFunction::SampledFunction(Object *funcObj, Dict *dict) : cacheOut {}
         }
     }
     for (i = 0; i < m; ++i) {
-        if (unlikely((domain[i][1] - domain[i][0]) == 0)) {
+        if ((domain[i][1] - domain[i][0]) == 0) [[unlikely]] {
             error(errSyntaxError, -1, "Illegal value in function domain array");
             return;
         }
@@ -500,7 +500,7 @@ void SampledFunction::transform(const double *in, double *out) const
         // pull 2^m values out of the sample array
         for (int j = 0; j < (1 << m); ++j) {
             int idx = idx0 + idxOffset[j] + i;
-            if (likely(idx >= 0 && idx < nSamples)) {
+            if (idx >= 0 && idx < nSamples) [[likely]] {
                 sBuf[j] = samples[idx];
             } else {
                 sBuf[j] = 0; // TODO Investigate if this is what Adobe does
@@ -576,7 +576,7 @@ ExponentialFunction::ExponentialFunction(Dict *dict)
             return;
         }
         n = obj1.arrayGetLength();
-        if (unlikely(n > funcMaxOutputs)) {
+        if (n > funcMaxOutputs) [[unlikely]] {
             error(errSyntaxError, -1, "Function's C0 array is wrong length");
             n = funcMaxOutputs;
         }
@@ -983,11 +983,11 @@ public:
         }
         --sp;
         const int64_t index = static_cast<int64_t>(sp) + i + 1;
-        if (unlikely(index >= psStackSize)) {
+        if (index >= psStackSize) [[unlikely]] {
             error(errSyntaxError, -1, "Stack underflow in PostScript function");
             return;
         }
-        if (unlikely(i < 0)) {
+        if (i < 0) [[unlikely]] {
             error(errSyntaxError, -1, "Stack overflow in PostScript function");
             return;
         }
@@ -1035,11 +1035,11 @@ void PSStack::copy(int n)
     int i;
 
     int aux;
-    if (unlikely(checkedAdd(sp, n, &aux) || aux > psStackSize)) {
+    if (checkedAdd(sp, n, &aux) || aux > psStackSize) [[unlikely]] {
         error(errSyntaxError, -1, "Stack underflow in PostScript function");
         return;
     }
-    if (unlikely(checkedSubtraction(sp, n, &aux) || aux > psStackSize)) {
+    if (checkedSubtraction(sp, n, &aux) || aux > psStackSize) [[unlikely]] {
         error(errSyntaxError, -1, "Stack underflow in PostScript function");
         return;
     }
@@ -1057,7 +1057,7 @@ void PSStack::roll(int n, int j)
     PSObject obj;
     int i, k;
 
-    if (unlikely(n == 0 || j == INT_MIN)) {
+    if (n == 0 || j == INT_MIN) [[unlikely]] {
         return;
     }
     if (j >= 0) {
@@ -1378,10 +1378,6 @@ void PostScriptFunction::resizeCode(int newSize)
 
 void PostScriptFunction::exec(PSStack *stack, int codePtr) const
 {
-    int i1, i2;
-    double r1, r2;
-    bool b1, b2;
-
     while (true) {
         switch (code[codePtr].type) {
         case psInt:
@@ -1394,8 +1390,8 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
             switch (code[codePtr++].op) {
             case psOpAbs:
                 if (stack->topIsInt()) {
-                    i1 = stack->popInt();
-                    if (unlikely(i1 == std::numeric_limits<decltype(i1)>::min())) {
+                    const int i1 = stack->popInt();
+                    if (i1 == std::numeric_limits<decltype(i1)>::min()) [[unlikely]] {
                         stack->pushReal(fabs(static_cast<double>(i1)));
                     } else {
                         stack->pushInt(abs(i1));
@@ -1406,34 +1402,34 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpAdd:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     int sum;
-                    if (unlikely(checkedAdd(i1, i2, &sum))) {
+                    if (checkedAdd(i1, i2, &sum)) [[unlikely]] {
                         stack->pushReal(static_cast<double>(i1) + i2);
                     } else {
                         stack->pushInt(sum);
                     }
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushReal(r1 + r2);
                 }
                 break;
             case psOpAnd:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushInt(i1 & i2);
                 } else {
-                    b2 = stack->popBool();
-                    b1 = stack->popBool();
+                    const bool b2 = stack->popBool();
+                    const bool b1 = stack->popBool();
                     stack->pushBool(b1 && b2);
                 }
                 break;
             case psOpAtan: {
-                r2 = stack->popNum();
-                r1 = stack->popNum();
+                const double r2 = stack->popNum();
+                const double r1 = stack->popNum();
                 double result = atan2(r1, r2) * 180.0 / std::numbers::pi;
                 if (result < 0) {
                     result += 360.0;
@@ -1441,10 +1437,11 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 stack->pushReal(result);
                 break;
             }
-            case psOpBitshift:
-                i2 = stack->popInt();
-                i1 = stack->popInt();
-                if (i2 >= std::numeric_limits<unsigned int>::digits || i2 <= -std::numeric_limits<unsigned int>::digits) {
+            case psOpBitshift: {
+                const int i2 = stack->popInt();
+                const int i1 = stack->popInt();
+                constexpr int maxShift = std::numeric_limits<unsigned int>::digits;
+                if (i2 >= maxShift || i2 <= -maxShift) {
                     error(errSyntaxError, -1, "PostScriptFunction::exec: undefined bitshift behaviour: {0:d} {1:d}", i1, i2);
                     stack->pushInt(0);
                 } else if (i2 > 0) {
@@ -1455,6 +1452,7 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                     stack->pushInt(i1);
                 }
                 break;
+            }
             case psOpCeiling:
                 if (!stack->topIsInt()) {
                     stack->pushReal(ceil(stack->popNum()));
@@ -1476,37 +1474,39 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                     stack->pushReal(stack->popNum());
                 }
                 break;
-            case psOpDiv:
-                r2 = stack->popNum();
-                r1 = stack->popNum();
+            case psOpDiv: {
+                const double r2 = stack->popNum();
+                const double r1 = stack->popNum();
                 stack->pushReal(r1 / r2);
                 break;
+            }
             case psOpDup:
                 stack->copy(1);
                 break;
             case psOpEq:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushBool(i1 == i2);
                 } else if (stack->topTwoAreNums()) {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushBool(r1 == r2);
                 } else {
-                    b2 = stack->popBool();
-                    b1 = stack->popBool();
+                    const bool b2 = stack->popBool();
+                    const bool b1 = stack->popBool();
                     stack->pushBool(b1 == b2);
                 }
                 break;
             case psOpExch:
                 stack->roll(2, 1);
                 break;
-            case psOpExp:
-                r2 = stack->popNum();
-                r1 = stack->popNum();
+            case psOpExp: {
+                const double r2 = stack->popNum();
+                const double r1 = stack->popNum();
                 stack->pushReal(pow(r1, r2));
                 break;
+            }
             case psOpFalse:
                 stack->pushBool(false);
                 break;
@@ -1517,44 +1517,45 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpGe:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushBool(i1 >= i2);
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushBool(r1 >= r2);
                 }
                 break;
             case psOpGt:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushBool(i1 > i2);
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushBool(r1 > r2);
                 }
                 break;
-            case psOpIdiv:
-                i2 = stack->popInt();
-                i1 = stack->popInt();
-                if (likely((i2 != 0) && (i2 != -1 || i1 != INT_MIN))) {
+            case psOpIdiv: {
+                const int i2 = stack->popInt();
+                const int i1 = stack->popInt();
+                if ((i2 != 0) && (i2 != -1 || i1 != INT_MIN)) [[likely]] {
                     stack->pushInt(i1 / i2);
                 }
                 break;
+            }
             case psOpIndex:
                 stack->index(stack->popInt());
                 break;
             case psOpLe:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushBool(i1 <= i2);
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushBool(r1 <= r2);
                 }
                 break;
@@ -1566,20 +1567,20 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpLt:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushBool(i1 < i2);
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushBool(r1 < r2);
                 }
                 break;
-            case psOpMod:
-                i2 = stack->popInt();
-                i1 = stack->popInt();
-                if (likely(i2 != 0)) {
-                    if (unlikely(i2 == -1 && i1 == std::numeric_limits<decltype(i1)>::min())) {
+            case psOpMod: {
+                const int i2 = stack->popInt();
+                const int i1 = stack->popInt();
+                if (i2 != 0) [[likely]] {
+                    if (i2 == -1 && i1 == std::numeric_limits<decltype(i1)>::min()) [[unlikely]] {
                         error(errSyntaxError, -1, "PostScriptFunction::exec: undefined mod behaviour: {0:d} {1:d}", i1, i2);
                         stack->pushInt(0);
                     } else {
@@ -1587,11 +1588,12 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                     }
                 }
                 break;
+            }
             case psOpMul:
                 if (stack->topTwoAreInts()) {
                     int result;
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     //~ should push a real instead?
                     if (checkedMultiply(i1, i2, &result)) {
                         error(errSyntaxError, -1, "PostScriptFunction::exec: Multiplication of two integers overflows: {0:d} {1:d}", i1, i2);
@@ -1600,30 +1602,30 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                         stack->pushInt(result);
                     }
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushReal(r1 * r2);
                 }
                 break;
             case psOpNe:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushBool(i1 != i2);
                 } else if (stack->topTwoAreNums()) {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushBool(r1 != r2);
                 } else {
-                    b2 = stack->popBool();
-                    b1 = stack->popBool();
+                    const bool b2 = stack->popBool();
+                    const bool b1 = stack->popBool();
                     stack->pushBool(b1 != b2);
                 }
                 break;
             case psOpNeg:
                 if (stack->topIsInt()) {
-                    i1 = stack->popInt();
-                    if (unlikely(i1 == std::numeric_limits<decltype(i1)>::min())) {
+                    const int i1 = stack->popInt();
+                    if (i1 == std::numeric_limits<decltype(i1)>::min()) [[unlikely]] {
                         stack->pushReal(-static_cast<double>(i1));
                     } else {
                         stack->pushInt(-i1);
@@ -1641,26 +1643,27 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpOr:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushInt(i1 | i2);
                 } else {
-                    b2 = stack->popBool();
-                    b1 = stack->popBool();
+                    const bool b2 = stack->popBool();
+                    const bool b1 = stack->popBool();
                     stack->pushBool(b1 || b2);
                 }
                 break;
             case psOpPop:
                 stack->pop();
                 break;
-            case psOpRoll:
-                i2 = stack->popInt();
-                i1 = stack->popInt();
+            case psOpRoll: {
+                const int i2 = stack->popInt();
+                const int i1 = stack->popInt();
                 stack->roll(i1, i2);
                 break;
+            }
             case psOpRound:
                 if (!stack->topIsInt()) {
-                    r1 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushReal((r1 >= 0) ? floor(r1 + 0.5) : ceil(r1 - 0.5));
                 }
                 break;
@@ -1672,18 +1675,18 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpSub:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
 
                     int result;
-                    if (unlikely(checkedSubtraction(i1, i2, &result))) {
+                    if (checkedSubtraction(i1, i2, &result)) [[unlikely]] {
                         stack->pushReal(static_cast<double>(i1) - i2);
                     } else {
                         stack->pushInt(result);
                     }
                 } else {
-                    r2 = stack->popNum();
-                    r1 = stack->popNum();
+                    const double r2 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushReal(r1 - r2);
                 }
                 break;
@@ -1692,30 +1695,31 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 break;
             case psOpTruncate:
                 if (!stack->topIsInt()) {
-                    r1 = stack->popNum();
+                    const double r1 = stack->popNum();
                     stack->pushReal((r1 >= 0) ? floor(r1) : ceil(r1));
                 }
                 break;
             case psOpXor:
                 if (stack->topTwoAreInts()) {
-                    i2 = stack->popInt();
-                    i1 = stack->popInt();
+                    const int i2 = stack->popInt();
+                    const int i1 = stack->popInt();
                     stack->pushInt(i1 ^ i2);
                 } else {
-                    b2 = stack->popBool();
-                    b1 = stack->popBool();
+                    const bool b2 = stack->popBool();
+                    const bool b1 = stack->popBool();
                     stack->pushBool(b1 ^ b2);
                 }
                 break;
-            case psOpIf:
-                b1 = stack->popBool();
+            case psOpIf: {
+                const bool b1 = stack->popBool();
                 if (b1) {
                     exec(stack, codePtr + 2);
                 }
                 codePtr = code[codePtr + 1].blk;
                 break;
-            case psOpIfelse:
-                b1 = stack->popBool();
+            }
+            case psOpIfelse: {
+                const bool b1 = stack->popBool();
                 if (b1) {
                     exec(stack, codePtr + 2);
                 } else {
@@ -1723,6 +1727,7 @@ void PostScriptFunction::exec(PSStack *stack, int codePtr) const
                 }
                 codePtr = code[codePtr + 1].blk;
                 break;
+            }
             case psOpReturn:
                 return;
             }

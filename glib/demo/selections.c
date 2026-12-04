@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2010 Carlos Garcia Campos  <carlosgc@gnome.org>
  * Copyright (C) 2025 Nelson Benítez León <nbenitezl@gmail.com>
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -554,9 +555,6 @@ GtkWidget *pgd_selections_properties_selector_create(PgdSelectionsDemo *demo)
     gtk_box_pack_start(GTK_BOX(hbox), demo->opacity_range, TRUE, TRUE, 0);
     gtk_widget_show(demo->opacity_range);
     g_object_bind_property(demo->transparent_button, "active", demo->opacity_range, "sensitive", G_BINDING_SYNC_CREATE);
-
-    gtk_box_pack_start(GTK_BOX(hbox), color_hbox, FALSE, TRUE, 0);
-    gtk_widget_show(color_hbox);
 
     demo->copy_button = gtk_button_new_with_label("Copy");
     g_signal_connect(G_OBJECT(demo->copy_button), "clicked", G_CALLBACK(pgd_selections_copy), (gpointer)demo);

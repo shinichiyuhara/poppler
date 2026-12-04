@@ -10,6 +10,7 @@
 // Copyright (C) 2009 Stefan Thomas <thomas@eload24.com>
 // Copyright (C) 2010, 2011, 2013, 2017 Adrian Johnson <ajohnson@redneon.com>
 // Copyright (C) 2012 Pino Toscano <pino@kde.org>
+// Copyright (C) 2026 Tonu Samuel <tonu@spam.ee>
 //
 //========================================================================
 
@@ -51,6 +52,7 @@ public:
 
     void setICCProfile(const char *name, unsigned char *data, int size);
     void setSRGBProfile();
+    void setCompressionLevel(int level);
 
     bool init(FILE *f, int width, int height, double hDPI, double vDPI) override;
 

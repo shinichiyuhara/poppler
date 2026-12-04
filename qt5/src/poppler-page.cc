@@ -33,6 +33,7 @@
  * Copyright (C) 2024, 2026 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
  * Copyright (C) 2026 Aditya Tiwari <suntiwari3495@gmail.com>
  * Copyright (C) 2026 Marek Kasik <mkasik@redhat.com>
+ * Copyright (C) 2026 懒羊羊 <yangyanglan718@gmail.com>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -802,6 +803,7 @@ QList<TextBox *> Page::textList(Rotation rotate, ShouldAbortQueryFunc shouldAbor
 
         auto *text_box = new TextBox(string, QRectF(xMin, yMin, xMax - xMin, yMax - yMin));
         text_box->m_data->hasSpaceAfter = word->hasSpaceAfter();
+        text_box->m_data->rotation = static_cast<TextBox::Rotation>(word->getRotation());
         text_box->m_data->charBBoxes.reserve(word->getLength());
         for (int j = 0; j < word->getLength(); ++j) {
             word->getCharBBox(j, &xMin, &yMin, &xMax, &yMax);

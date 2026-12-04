@@ -26,7 +26,7 @@
 // Copyright (C) 2009 Ross Moore <ross@maths.mq.edu.au>
 // Copyright (C) 2009 Kovid Goyal <kovid@kovidgoyal.net>
 // Copyright (C) 2010 Brian Ewins <brian.ewins@gmail.com>
-// Copyright (C) 2010, 2021 Marek Kasik <mkasik@redhat.com>
+// Copyright (C) 2010, 2021, 2026 Marek Kasik <mkasik@redhat.com>
 // Copyright (C) 2010, 2020 Suzuki Toshiya <mpsuzuki@hiroshima-u.ac.jp>
 // Copyright (C) 2011 Sam Liao <phyomh@gmail.com>
 // Copyright (C) 2012 Horst Prote <prote@fmi.uni-stuttgart.de>
@@ -1005,7 +1005,7 @@ void TextPool::addWord(TextWord *word)
     // expand the array if needed
     int wordBaseIdx = static_cast<int>(word->base / textPoolStep);
 
-    if (unlikely(wordBaseIdx <= INT_MIN + 128 || wordBaseIdx >= INT_MAX - 128)) {
+    if (wordBaseIdx <= INT_MIN + 128 || wordBaseIdx >= INT_MAX - 128) [[unlikely]] {
         error(errSyntaxWarning, -1, "wordBaseIdx out of range");
         delete word;
         return;

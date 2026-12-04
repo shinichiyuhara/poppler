@@ -8,6 +8,7 @@
  * Copyright (C) 2025, 2026 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
  * Copyright (C) 2025 Lucas Baudin <lucas.baudin@ensae.fr>
  * Copyright (C) 2025 Aditya Tiwari <suntiwari3495@gmail.com>
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -182,7 +183,9 @@ struct _PopplerAnnotInkClass
 };
 using PopplerAnnotInkClass = _PopplerAnnotInkClass;
 
-#pragma clang diagnostic push
+#ifdef __clang__
+#    pragma clang diagnostic push
+#endif
 #if defined(__clang__) && defined(__has_warning)
 #    if __has_warning("-Wunused-but-set-global")
 #        pragma clang diagnostic ignored "-Wunused-but-set-global"
@@ -203,7 +206,9 @@ G_DEFINE_TYPE(PopplerAnnotSquare, poppler_annot_square, POPPLER_TYPE_ANNOT_MARKU
 G_DEFINE_TYPE(PopplerAnnotStamp, poppler_annot_stamp, POPPLER_TYPE_ANNOT_MARKUP)
 G_DEFINE_TYPE(PopplerAnnotInk, poppler_annot_ink, POPPLER_TYPE_ANNOT_MARKUP)
 
-#pragma clang diagnostic pop
+#ifdef __clang__
+#    pragma clang diagnostic pop
+#endif
 
 static PopplerAnnot *_poppler_create_annot(GType annot_type, std::shared_ptr<Annot> annot)
 {

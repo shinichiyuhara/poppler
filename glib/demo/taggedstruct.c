@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2013 Igalia S.L.
+ * Copyright (C) 2026 Jan-Joost Spanjers <oss@hiberis.nl>
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -97,6 +98,10 @@ static void pgd_selection_changed(GtkTreeSelection *selection, PgdTaggedStructDe
     }
 
     gtk_tree_model_get(model, &iter, 1, &elementptr, -1);
+    if (!elementptr) {
+        return;
+    }
+
     element = POPPLER_STRUCTURE_ELEMENT(elementptr);
 
     gtk_label_set_text(GTK_LABEL(demo->id_value), poppler_structure_element_get_id(element));

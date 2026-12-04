@@ -22,6 +22,7 @@
  * Copyright (C) 2021 Hubert Figuiere <hub@figuiere.net>
  * Copyright (C) 2021 Georgiy Sgibnev <georgiy@sgibnev.com>. Work sponsored by lab50.net.
  * Copyright (C) 2024-2026 g10 Code GmbH, Author: Sune Stolborg Vuorela <sune@vuorela.dk>
+ * Copyright (C) 2026 懒羊羊 <yangyanglan718@gmail.com>
  * Inspired on code by
  * Copyright (C) 2004 by Albert Astals Cid <tsdgeos@terra.es>
  * Copyright (C) 2004 by Enrico Ros <eros.kde@email.it>
@@ -249,6 +250,7 @@ public:
     TextBox *nextWord = nullptr;
     QVector<QRectF> charBBoxes; // the boundingRect of each character
     bool hasSpaceAfter = false;
+    TextBox::Rotation rotation = TextBox::Rotate0;
 };
 
 inline Poppler::ErrorStringType fromPopplerCore(::ErrorStringType type)

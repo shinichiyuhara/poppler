@@ -22,7 +22,7 @@ where
 .I number
 is the page number.  If
 .I PDF-file
-is \'-', it reads the PDF file from stdin.
+is \(aq\-\(aq, it reads the PDF file from standard input.
 .SH OPTIONS
 .TP
 .BI \-f " number"
@@ -112,6 +112,10 @@ to the ICC profile stored in defaultcmykprofilefile.
 .TP
 .B \-png
 Generates a PNG file instead a PPM file.
+.TP
+.BI \-pngcompression " level"
+Sets the lossless PNG compression level from 0 (no compression) to 9 (maximum compression).
+The default is 9. Use with \-png.
 .TP
 .B \-jpeg
 Generates a JPEG file instead a PPM file.
