@@ -3,6 +3,12 @@
 Changes to this fork only; upstream's are in `NEWS`. Format follows
 [Keep a Changelog](https://keepachangelog.com/). Tags are `<upstream tag>-sy.<n>`.
 
+## [poppler-26.12.0-sy.1] - 2026-12-04
+
+### Changed
+
+- Merged upstream `poppler-26.12.0`.
+
 ## [poppler-26.11.0-sy.9] - 2026-11-30
 
 ### Security
