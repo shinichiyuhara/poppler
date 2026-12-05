@@ -3,6 +3,15 @@
 Changes to this fork only; upstream's are in `NEWS`. Format follows
 [Keep a Changelog](https://keepachangelog.com/). Tags are `<upstream tag>-sy.<n>`.
 
+## [poppler-26.12.0-sy.2] - 2026-12-05
+
+### Fixed
+
+- `fork/build-pdftotext.sh`: the check that the built pdftotext has `-streamorder` piped `-h` into
+  `grep -q`, which stops reading at the first match; pdftotext then died of SIGPIPE and, under
+  `pipefail`, the build failed although the option was there. It failed every time on the iMac and passed
+  here only by timing. The help text is now read whole first. pdftotext itself is unchanged.
+
 ## [poppler-26.12.0-sy.1] - 2026-12-04
 
 ### Changed

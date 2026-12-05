@@ -24,7 +24,11 @@ cmake -S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_
     -DBUILD_GTK_TESTS=OFF -DBUILD_QT5_TESTS=OFF -DBUILD_QT6_TESTS=OFF -DBUILD_CPP_TESTS=OFF -DBUILD_MANUAL_TESTS=OFF \
     -DRUN_GPERF_IF_PRESENT=OFF >/dev/null
 ninja -C "$BUILD" -j "${JOBS:-4}" pdftotext
-"$BUILD/utils/pdftotext" -h 2>&1 | grep -q -- -streamorder || { echo "built tool lacks -streamorder" >&2; exit 1; }
+# The help text is read whole before grep sees it: `pdftotext -h | grep -q` lets grep quit at the
+# first match, pdftotext then dies of SIGPIPE, and under pipefail the check fails although the option
+# is there (every time on the iMac, 2026-12-05; this Mac only won the race).
+help="$("$BUILD/utils/pdftotext" -h 2>&1)" || true
+grep -q -- -streamorder <<<"$help" || { echo "built tool lacks -streamorder" >&2; exit 1; }
 # What the flags above leave out must not be linked anyway (a renamed option, a dependency that
 # pulls one in). Checked on the library, which is what links them.
 lib=""
