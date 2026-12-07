@@ -42,6 +42,7 @@
 // Changed 2026-11-01 by Shinichi Yuhara: added -streamorder, which is not part of upstream Poppler
 // Changed 2026-11-05 by Shinichi Yuhara: -tsv and -bbox follow -streamorder
 // Changed 2026-11-24 by Shinichi Yuhara: added -streamtsv (word boxes and the separators of -streamorder in one pass)
+// Changed 2026-12-07 by Shinichi Yuhara: added -glyphmap (text for glyphs of fonts with no ToUnicode CMap)
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -114,6 +115,7 @@ static bool printEnc = false;
 static bool tsvMode = false;
 static bool streamTSV = false;
 static char hyphenModeStr[16] = "";
+static char glyphMapPath[1024] = "";
 
 static const ArgDesc argDesc[] = { { .arg = "-f", .kind = argInt, .val = &firstPage, .size = 0, .usage = "first page to convert" },
                                    { .arg = "-l", .kind = argInt, .val = &lastPage, .size = 0, .usage = "last page to convert" },
@@ -135,6 +137,11 @@ static const ArgDesc argDesc[] = { { .arg = "-f", .kind = argInt, .val = &firstP
                                      .val = &streamTSV,
                                      .size = 0,
                                      .usage = "like -streamorder -tsv, with what the -streamorder text puts after each word; only page and word rows" },
+                                   { .arg = "-glyphmap",
+                                     .kind = argString,
+                                     .val = glyphMapPath,
+                                     .size = sizeof(glyphMapPath),
+                                     .usage = "TSV of <font><TAB><code><TAB><text>: text for glyphs of fonts with no ToUnicode CMap" },
                                    { .arg = "-enc", .kind = argString, .val = textEncName, .size = sizeof(textEncName), .usage = "output text encoding name" },
                                    { .arg = "-listenc", .kind = argFlag, .val = &printEnc, .size = 0, .usage = "list available encodings" },
                                    { .arg = "-eol", .kind = argString, .val = textEOLStr, .size = sizeof(textEOLStr), .usage = "output end-of-line convention (unix, dos, or mac)" },
@@ -246,6 +253,16 @@ int main(int argc, char *argv[])
 
     // read config file
     globalParams = std::make_unique<GlobalParams>();
+
+    // streamorder fork: -glyphmap. A map that cannot be read stops the run: text with the glyphs
+    // it was meant to fix would look right enough to go unnoticed.
+    if (glyphMapPath[0]) {
+        std::string err;
+        if (!TextOutputDev::loadGlyphMap(glyphMapPath, &err)) {
+            error(errCommandLine, -1, "-glyphmap: {0:s}", err.c_str());
+            return 99;
+        }
+    }
 
     if (printEnc) {
         printEncodings();

@@ -54,6 +54,7 @@
 // Changed 2026-11-01 by Shinichi Yuhara: added -streamorder, which is not part of upstream Poppler
 // Changed 2026-11-05 by Shinichi Yuhara: -streamorder keeps fragments, tate-chu-yoko and running heads on their lines; streamItems()
 // Changed 2026-11-16 by Shinichi Yuhara: streamItems() finds the flow of a run of fragments in linear time
+// Changed 2026-12-07 by Shinichi Yuhara: -glyphmap (TextOutputDev::loadGlyphMap, applied in drawChar)
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -71,6 +72,9 @@
 #include <cfloat>
 #include <algorithm>
 #include <functional>
+#include <string>
+#include <cerrno>
+#include <map>
 #if defined(_WIN32) || defined(__CYGWIN__)
 #    include <fcntl.h> // for O_BINARY
 #    include <io.h> // for _setmode
@@ -5168,7 +5172,9 @@ std::vector<TextStreamItem> TextPage::streamItems(EndOfLineHyphenMode hyphenMode
         }
     }
     std::ranges::stable_sort(words, {}, &StreamWord::pos);
-    const auto isCJK = [](Unicode u) { return (u >= 0x3000 && u <= 0x30FF) || (u >= 0x3400 && u <= 0x9FFF) || (u >= 0xF900 && u <= 0xFAFF) || (u >= 0xFF00 && u <= 0xFFEF); };
+    // U+2015 (horizontal bar) is the Japanese dash "――": set full-width, no spaces around it
+    // (2026-12-07; the em dash U+2014 is left out, English puts spaces around it).
+    const auto isCJK = [](Unicode u) { return u == 0x2015 || (u >= 0x3000 && u <= 0x30FF) || (u >= 0x3400 && u <= 0x9FFF) || (u >= 0xF900 && u <= 0xFAFF) || (u >= 0xFF00 && u <= 0xFFEF); };
     const auto boxWidth = [](const TextWord *w) {
         double x0, y0, x1, y1;
         w->getBBox(&x0, &y0, &x1, &y1);
@@ -5965,8 +5971,90 @@ void TextOutputDev::beginString(GfxState * /*state*/, const std::string & /*s*/)
 
 void TextOutputDev::endString(GfxState * /*state*/) { }
 
+// streamorder fork (-glyphmap): (font name without subset prefix, character code) -> text.
+// Filled once by pdftotext before any page is read, then only read.
+static std::map<std::pair<std::string, CharCode>, std::vector<Unicode>> &glyphMap()
+{
+    static std::map<std::pair<std::string, CharCode>, std::vector<Unicode>> m;
+    return m;
+}
+
+bool TextOutputDev::loadGlyphMap(const char *path, std::string *err)
+{
+    FILE *f = openFile(path, "r");
+    if (!f) {
+        *err = "cannot open the file";
+        return false;
+    }
+    std::map<std::pair<std::string, CharCode>, std::vector<Unicode>> m;
+    char buf[4096];
+    int lineNo = 0;
+    bool ok = true;
+    while (fgets(buf, sizeof(buf), f)) {
+        ++lineNo;
+        std::string line(buf);
+        while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) {
+            line.pop_back();
+        }
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        std::vector<std::string> fields;
+        size_t start = 0;
+        for (;;) {
+            const size_t tab = line.find('\t', start);
+            fields.push_back(line.substr(start, tab == std::string::npos ? std::string::npos : tab - start));
+            if (tab == std::string::npos) {
+                break;
+            }
+            start = tab + 1;
+        }
+        if (fields.size() < 3 || fields[0].empty() || fields[1].empty()) {
+            *err = "line " + std::to_string(lineNo) + ": need <font><TAB><code><TAB><text>";
+            ok = false;
+            break;
+        }
+        char *end = nullptr;
+        errno = 0;
+        const unsigned long code = strtoul(fields[1].c_str(), &end, 0);
+        if (errno != 0 || !end || *end != '\0' || code > 0xFFFFFFFFUL) {
+            *err = "line " + std::to_string(lineNo) + ": bad character code '" + fields[1] + "'";
+            ok = false;
+            break;
+        }
+        m[{ fields[0], static_cast<CharCode>(code) }] = utf8ToUCS4(fields[2]);
+    }
+    fclose(f);
+    if (ok) {
+        glyphMap() = std::move(m);
+    }
+    return ok;
+}
+
 void TextOutputDev::drawChar(GfxState *state, double x, double y, double dx, double dy, double /*originX*/, double /*originY*/, CharCode c, int nBytes, const Unicode *u, int uLen)
 {
+    // streamorder fork (-glyphmap): a glyph of a font with no ToUnicode CMap gets the text the map
+    // gives it. Such fonts' Unicode is poppler's guess: a pi font declared as Adobe-Japan1 has its
+    // dash read as 衽衲 (CIDs 6584, 6586 of ZZ-PIStd-819 in 有斐閣's books).
+    const auto &gm = glyphMap();
+    if (!gm.empty()) {
+        const GfxFont *font = state->getFont().get();
+        if (font && !font->hasToUnicodeCMap() && font->getName()) {
+            std::string name = *font->getName();
+            // A subset font's name starts with six capital letters and '+'.
+            if (name.size() > 7 && name[6] == '+' && std::all_of(name.begin(), name.begin() + 6, [](char ch) { return ch >= 'A' && ch <= 'Z'; })) {
+                name.erase(0, 7);
+            }
+            const auto it = gm.find({ name, c });
+            if (it != gm.end()) {
+                if (it->second.empty()) {
+                    return;
+                }
+                actualText->addChar(state, x, y, dx, dy, c, nBytes, it->second.data(), static_cast<int>(it->second.size()));
+                return;
+            }
+        }
+    }
     actualText->addChar(state, x, y, dx, dy, c, nBytes, u, uLen);
 }
 

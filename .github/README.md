@@ -34,6 +34,14 @@ overlapping text comes out twice.
   end-of-line hyphen the text leaves out). Only page and word rows; the columns are
   `level page_num flow line left top width height after text`.
 
+- `-glyphmap FILE` (26.12.0-sy.3) gives text for glyphs of fonts with no ToUnicode CMap, whose Unicode
+  poppler guesses. A line of FILE is `font<TAB>code<TAB>text[<TAB>note]` (`#` comments): the font name
+  without its subset prefix, the character code (decimal or `0x` hex; the CID for Identity-H), and the
+  text (empty drops the glyph). For instance a pi font declared Adobe-Japan1 has its dash read as 衽衲.
+  It works with every mode; a file that cannot be read stops the run (exit 99).
+- In `-streamorder`, U+2015 (the Japanese dash ―) counts as CJK: no space is put around it, and a
+  vertical ―― stays one word.
+
 Without `-streamorder`, the output is meant to be the same as upstream's.
 
 To see the whole change:

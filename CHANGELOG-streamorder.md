@@ -3,6 +3,30 @@
 Changes to this fork only; upstream's are in `NEWS`. Format follows
 [Keep a Changelog](https://keepachangelog.com/). Tags are `<upstream tag>-sy.<n>`.
 
+## [poppler-26.12.0-sy.3] - 2026-12-07
+
+### Added
+
+- `-glyphmap FILE`: text for glyphs of fonts with no ToUnicode CMap (`TextOutputDev::loadGlyphMap`,
+  applied in `TextOutputDev::drawChar`). A line is `font<TAB>code<TAB>text[<TAB>note]`; the font name is
+  without its subset prefix, the code is decimal or `0x` hex (for Identity-H, the CID), and an empty
+  text drops the glyph. Fonts with a ToUnicode CMap are left alone. A file that cannot be read or a
+  malformed line stops the run (exit 99). Seen in 有斐閣's books: the pi font ZZ-PIStd-819 declares
+  Adobe-Japan1, so its 2-em dash (CIDs 6584 and 6586) came out as 衽衲.
+
+### Changed
+
+- `-streamorder`: U+2015 (horizontal bar, the Japanese dash) counts as CJK, so no space is put
+  around it and a vertical ―― split over two lines stays one word.
+
+### Checked
+
+- Without `-glyphmap`, on 30 PDFs (`fork/sync-verify.sh` against -sy.1): 27 the same, 3 differ, all
+  around U+2015: a space before or after it gone (13, 3 and 1 lines), and in one vertical book `―`/`―`
+  on two lines now `――` on one.
+- With a map of the two dash CIDs, 黒沼『金融商品取引法〔第2版〕』: the 212 衽衲 become ――, and
+  nothing else changes.
+
 ## [poppler-26.12.0-sy.2] - 2026-12-05
 
 ### Fixed

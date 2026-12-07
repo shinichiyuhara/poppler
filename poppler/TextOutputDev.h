@@ -35,6 +35,7 @@
 // Copyright (C) 2026 Shinichi Yuhara
 // Changed 2026-11-01 by Shinichi Yuhara: added -streamorder, which is not part of upstream Poppler
 // Changed 2026-11-05 by Shinichi Yuhara: TextStreamItem, TextPage::streamItems(), TextOutputDev::makeStreamItems()
+// Changed 2026-12-07 by Shinichi Yuhara: TextOutputDev::loadGlyphMap (-glyphmap)
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -781,6 +782,14 @@ private:
 class POPPLER_PRIVATE_EXPORT TextOutputDev : public OutputDev
 {
 public:
+    // streamorder fork (-glyphmap): load replacements for glyphs whose font gives no or the wrong
+    // Unicode. A line is "<font name><TAB><character code><TAB><text>[<TAB><note>]"; '#' starts a
+    // comment line. The font name is without its subset prefix ("ABCDEF+"); the code is decimal
+    // or 0x hex (for a CID font with Identity-H, the CID); an empty text drops the glyph. They
+    // apply only to fonts with no ToUnicode CMap, whose Unicode poppler has guessed. On failure
+    // returns false with the reason in *err; the map in use is then unchanged.
+    static bool loadGlyphMap(const char *path, std::string *err);
+
     static double minColSpacing1_default;
 
     // Open a text output file.  If <fileName> is NULL, no file is
