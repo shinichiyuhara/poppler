@@ -54,7 +54,8 @@
 // Changed 2026-11-01 by Shinichi Yuhara: added -streamorder, which is not part of upstream Poppler
 // Changed 2026-11-05 by Shinichi Yuhara: -streamorder keeps fragments, tate-chu-yoko and running heads on their lines; streamItems()
 // Changed 2026-11-16 by Shinichi Yuhara: streamItems() finds the flow of a run of fragments in linear time
-// Changed 2026-12-07 by Shinichi Yuhara: -glyphmap (TextOutputDev::loadGlyphMap, applied in drawChar)
+// Changed 2026-12-07 by Shinichi Yuhara: -glyphmap (TextOutputDev::loadGlyphMap, applied in drawChar;
+//   sy.4: also to private-use ToUnicode values, and "run" entries give a run of a glyph once)
 //
 // To see a description of the changes please see the Changelog file that
 // came with your tarball or type make ChangeLog if you are building from git
@@ -5973,10 +5974,23 @@ void TextOutputDev::endString(GfxState * /*state*/) { }
 
 // streamorder fork (-glyphmap): (font name without subset prefix, character code) -> text.
 // Filled once by pdftotext before any page is read, then only read.
-static std::map<std::pair<std::string, CharCode>, std::vector<Unicode>> &glyphMap()
+struct GlyphMapEntry
 {
-    static std::map<std::pair<std::string, CharCode>, std::vector<Unicode>> m;
+    std::vector<Unicode> text;
+    // "run" in the fourth column (sy.4): a run of this glyph on one line gives its text once.
+    // For leaders drawn one dot a glyph (有斐閣's table of contents: about 60 a line).
+    bool oncePerRun = false;
+};
+
+static std::map<std::pair<std::string, CharCode>, GlyphMapEntry> &glyphMap()
+{
+    static std::map<std::pair<std::string, CharCode>, GlyphMapEntry> m;
     return m;
+}
+
+static bool isPrivateUse(Unicode u)
+{
+    return (u >= 0xE000 && u <= 0xF8FF) || u >= 0xF0000;
 }
 
 bool TextOutputDev::loadGlyphMap(const char *path, std::string *err)
@@ -5986,7 +6000,7 @@ bool TextOutputDev::loadGlyphMap(const char *path, std::string *err)
         *err = "cannot open the file";
         return false;
     }
-    std::map<std::pair<std::string, CharCode>, std::vector<Unicode>> m;
+    std::map<std::pair<std::string, CharCode>, GlyphMapEntry> m;
     char buf[4096];
     int lineNo = 0;
     bool ok = true;
@@ -6022,7 +6036,12 @@ bool TextOutputDev::loadGlyphMap(const char *path, std::string *err)
             ok = false;
             break;
         }
-        m[{ fields[0], static_cast<CharCode>(code) }] = utf8ToUCS4(fields[2]);
+        // Fourth column: flags ("run", or "-"/empty for none). A map written for sy.3 had its note
+        // there; a word other than these is taken as such a note, so those maps still load.
+        GlyphMapEntry e;
+        e.text = utf8ToUCS4(fields[2]);
+        e.oncePerRun = fields.size() >= 4 && fields[3] == "run";
+        m[{ fields[0], static_cast<CharCode>(code) }] = std::move(e);
     }
     fclose(f);
     if (ok) {
@@ -6033,13 +6052,23 @@ bool TextOutputDev::loadGlyphMap(const char *path, std::string *err)
 
 void TextOutputDev::drawChar(GfxState *state, double x, double y, double dx, double dy, double /*originX*/, double /*originY*/, CharCode c, int nBytes, const Unicode *u, int uLen)
 {
-    // streamorder fork (-glyphmap): a glyph of a font with no ToUnicode CMap gets the text the map
-    // gives it. Such fonts' Unicode is poppler's guess: a pi font declared as Adobe-Japan1 has its
-    // dash read as 衽衲 (CIDs 6584, 6586 of ZZ-PIStd-819 in 有斐閣's books).
+    // streamorder fork (-glyphmap): a glyph gets the text the map gives it when its font's own
+    // Unicode is not to be trusted:
+    // - the font has no ToUnicode CMap, so poppler guessed: a pi font declared as Adobe-Japan1 has
+    //   its dash read as 衽衲 (CIDs 6584, 6586 of ZZ-PIStd-819 in 有斐閣's books);
+    // - (sy.4) its ToUnicode CMap gives only private-use code points, which mean nothing outside
+    //   the font: SmartSystem's leader dot is U+E050 in the same books.
     const auto &gm = glyphMap();
     if (!gm.empty()) {
         const GfxFont *font = state->getFont().get();
-        if (font && !font->hasToUnicodeCMap() && font->getName()) {
+        bool untrusted = false;
+        if (font && font->getName()) {
+            untrusted = !font->hasToUnicodeCMap();
+            if (!untrusted && uLen > 0) {
+                untrusted = std::all_of(u, u + uLen, isPrivateUse);
+            }
+        }
+        if (untrusted) {
             std::string name = *font->getName();
             // A subset font's name starts with six capital letters and '+'.
             if (name.size() > 7 && name[6] == '+' && std::all_of(name.begin(), name.begin() + 6, [](char ch) { return ch >= 'A' && ch <= 'Z'; })) {
@@ -6047,12 +6076,29 @@ void TextOutputDev::drawChar(GfxState *state, double x, double y, double dx, dou
             }
             const auto it = gm.find({ name, c });
             if (it != gm.end()) {
-                if (it->second.empty()) {
+                const GlyphMapEntry &e = it->second;
+                if (e.oncePerRun) {
+                    // Same entry as the last glyph drawn, on the same baseline: part of the run.
+                    // Spaces between (the leaders come in several strings) do not end it.
+                    const double tol = std::max(0.5, 0.3 * state->getTransformedFontSize());
+                    const bool cont = glyphRun.entry == &e && std::fabs(y - glyphRun.y) < tol;
+                    glyphRun.entry = &e;
+                    glyphRun.y = y;
+                    if (cont) {
+                        return;
+                    }
+                } else {
+                    glyphRun.entry = nullptr;
+                }
+                if (e.text.empty()) {
                     return;
                 }
-                actualText->addChar(state, x, y, dx, dy, c, nBytes, it->second.data(), static_cast<int>(it->second.size()));
+                actualText->addChar(state, x, y, dx, dy, c, nBytes, e.text.data(), static_cast<int>(e.text.size()));
                 return;
             }
+        }
+        if (!(uLen == 1 && u[0] == 0x20)) {
+            glyphRun.entry = nullptr;
         }
     }
     actualText->addChar(state, x, y, dx, dy, c, nBytes, u, uLen);

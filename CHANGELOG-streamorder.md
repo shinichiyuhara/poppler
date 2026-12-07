@@ -3,6 +3,27 @@
 Changes to this fork only; upstream's are in `NEWS`. Format follows
 [Keep a Changelog](https://keepachangelog.com/). Tags are `<upstream tag>-sy.<n>`.
 
+## [poppler-26.12.0-sy.4] - 2026-12-07
+
+### Changed
+
+- `-glyphmap` also applies to glyphs whose ToUnicode CMap gives private-use code points only
+  (U+E000–F8FF, planes 15–16), which mean nothing outside the font. Seen in 有斐閣's books: the table
+  of contents' leaders are `!` of the Type 1 font SmartSystem, one dot a glyph, mapped to U+E050.
+
+### Added
+
+- `-glyphmap`: a fourth column `run` makes a run of the glyph on one line (same entry, same
+  baseline; spaces between do not end it) give its text once. Any other fourth column is still a
+  note, so sy.3's maps load and give the same output.
+
+### Checked
+
+- 黒沼『金融商品取引法〔第2版〕』, whole book, with sy.3's map (no `run`, no private-use entry): the
+  same output as sy.3, byte for byte.
+- Pages 15–19 (table of contents) with `SmartSystem 0x21 … run` added: each line's dots, before one
+  U+E050 per dot (most on lines of their own), are one `…`; nothing else changes.
+
 ## [poppler-26.12.0-sy.3] - 2026-12-07
 
 ### Added

@@ -141,7 +141,7 @@ static const ArgDesc argDesc[] = { { .arg = "-f", .kind = argInt, .val = &firstP
                                      .kind = argString,
                                      .val = glyphMapPath,
                                      .size = sizeof(glyphMapPath),
-                                     .usage = "TSV of <font><TAB><code><TAB><text>: text for glyphs of fonts with no ToUnicode CMap" },
+                                     .usage = "TSV of <font><TAB><code><TAB><text>[<TAB>run]: text for glyphs of fonts with no ToUnicode CMap or a private-use one" },
                                    { .arg = "-enc", .kind = argString, .val = textEncName, .size = sizeof(textEncName), .usage = "output text encoding name" },
                                    { .arg = "-listenc", .kind = argFlag, .val = &printEnc, .size = 0, .usage = "list available encodings" },
                                    { .arg = "-eol", .kind = argString, .val = textEOLStr, .size = sizeof(textEOLStr), .usage = "output end-of-line convention (unix, dos, or mac)" },

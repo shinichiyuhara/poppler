@@ -39,6 +39,9 @@ overlapping text comes out twice.
   without its subset prefix, the character code (decimal or `0x` hex; the CID for Identity-H), and the
   text (empty drops the glyph). For instance a pi font declared Adobe-Japan1 has its dash read as 衽衲.
   It works with every mode; a file that cannot be read stops the run (exit 99).
+  Since sy.4 it also applies to glyphs whose ToUnicode value is private-use only (U+E000–F8FF,
+  planes 15–16), and a fourth column `run` gives a run of the glyph on one line its text once (any
+  other fourth column is a note): leaders drawn one dot a glyph become one `…`.
 - In `-streamorder`, U+2015 (the Japanese dash ―) counts as CJK: no space is put around it, and a
   vertical ―― stays one word.
 
